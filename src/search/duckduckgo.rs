@@ -1,0 +1,67 @@
+// search/duckduckgo.rs
+
+use crate::search::{REQUEST_TIMEOUT, SearchError, SearchProvider};
+
+pub struct DuckDuckGoProvider {
+    // an HTTP client.
+    client: reqwest::blocking::Client,
+}
+
+impl DuckDuckGoProvider {
+    pub fn new() -> Result<Self, SearchError> {
+        let client = reqwest::blocking::Client::builder() // start building https client
+            .timeout(REQUEST_TIMEOUT)
+            .user_agent("maya/1.0")
+            .build()?; // creates the client
+        Ok(Self { client })
+    }
+
+    fn fetch_html(&self, query: &str) -> Result<String, SearchError> {
+        let body = self
+            .client
+            .get("https://html.duckduckgo.com/html/")
+            .query(&[("q", query)])
+            .send()?
+            .error_for_status()?
+            .text()?;
+
+        Ok(body)
+    }
+}
+
+impl SearchProvider for DuckDuckGoProvider {
+    fn search(&self, query: &str) -> Result<Vec<super::SearchResult>, SearchError> {
+        if query.trim().is_empty() {
+            return Err(SearchError::EmptyQuery);
+        }
+
+        let html = self.fetch_html(query)?;
+
+        Ok(vec![])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_query_is_rejected_without_network() {
+        let provider = DuckDuckGoProvider::new().unwrap();
+
+        assert_eq!(provider.search(""), Err(SearchError::EmptyQuery));
+
+        assert_eq!(provider.search("  "), Err(SearchError::EmptyQuery));
+    }
+
+    #[test]
+    #[ignore = "Requires internet access"]
+    fn fetch_html_returns_body() {
+        let provider = DuckDuckGoProvider::new().unwrap();
+        let html = provider.fetch_html("rust").unwrap();
+
+        println!("{}", html);
+
+        assert!(!html.is_empty());
+    }
+}

@@ -1,5 +1,11 @@
+// search/mod.rs
+
 use std::fmt;
 use std::time::Duration;
+
+mod duckduckgo;
+
+pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SearchResult {
@@ -17,8 +23,9 @@ pub enum SearchError {
     Parse(String),
 }
 
+// looks of error for the user
 impl fmt::Display for SearchError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::EmptyQuery => write!(f, "Please enter a query."),
             Self::Timeout(t) => write!(f, "Timeout after {t:?}"),
@@ -31,8 +38,23 @@ impl fmt::Display for SearchError {
                 500..=599 => write!(f, "Server Error ({code})"),
                 _ => write!(f, "HTTP Error ({code})"),
             },
-            Self::Network(n) => write!(f, "Network error {n}"),
-            Self::Parse(p) => write!(f, "Parse error {p}"),
+            Self::Network(n) => write!(f, "Network error: {n}"),
+            Self::Parse(p) => write!(f, "Parse error: {p}"),
+        }
+    }
+}
+
+// conversting request error to SearchError type
+impl From<reqwest::Error> for SearchError {
+    fn from(value: reqwest::Error) -> Self {
+        if value.is_timeout() {
+            SearchError::Timeout(REQUEST_TIMEOUT)
+        } else if let Some(status) = value.status() {
+            SearchError::HttpStatus {
+                status: status.as_u16(),
+            }
+        } else {
+            SearchError::Network(value.to_string())
         }
     }
 }
@@ -107,6 +129,9 @@ mod tests {
             (404, "Not Found (404)"),
             (503, "Server Error (503)"),
             (418, "HTTP Error (418)"),
+            (598, "Server Error (598)"),
+            (599, "Server Error (599)"),
+            (600, "HTTP Error (600)"),
         ];
         for (status, expected) in cases {
             let err = SearchError::HttpStatus { status };
