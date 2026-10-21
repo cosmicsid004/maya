@@ -1,6 +1,6 @@
 // search/duckduckgo.rs
 
-use crate::search::{REQUEST_TIMEOUT, SearchError, SearchProvider};
+use crate::search::{REQUEST_TIMEOUT, SearchError, SearchProvider, SearchResult, parse};
 
 pub struct DuckDuckGoProvider {
     // an HTTP client.
@@ -30,14 +30,14 @@ impl DuckDuckGoProvider {
 }
 
 impl SearchProvider for DuckDuckGoProvider {
-    fn search(&self, query: &str) -> Result<Vec<super::SearchResult>, SearchError> {
+    fn search(&self, query: &str) -> Result<Vec<SearchResult>, SearchError> {
         if query.trim().is_empty() {
             return Err(SearchError::EmptyQuery);
         }
 
         let html = self.fetch_html(query)?;
 
-        Ok(vec![])
+        parse::parse_results(&html)
     }
 }
 

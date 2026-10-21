@@ -4,6 +4,7 @@ use std::fmt;
 use std::time::Duration;
 
 mod duckduckgo;
+mod parse;
 
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 

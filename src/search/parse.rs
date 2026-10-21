@@ -1,0 +1,175 @@
+// search/parse.rs
+
+use scraper::{Html, Selector};
+use url::Url;
+
+use crate::search::{SearchError, SearchResult};
+
+// some input: //duckduckgo.com/l/?uddg=https%3A%2F%2Frust%2Dlang.org%2F&rut=abc
+pub fn decode_ddg_link(href: &str) -> Option<String> {
+    let href = if href.starts_with("//") {
+        format!("https:{href}")
+    } else {
+        href.to_string()
+    };
+
+    let url = Url::parse(&href).ok()?;
+
+    url.query_pairs()
+        .find(|(key, _)| key == "uddg") // // Find the query parameter whose key is "uddg".
+        .map(|(_, value)| value.into_owned()) // // Extract its value and convert it into an owned String.
+}
+
+pub(super) fn parse_results(html: &str) -> Result<Vec<SearchResult>, SearchError> {
+    let doc = Html::parse_document(html);
+
+    fn parse_selector(selector: &str) -> Result<Selector, SearchError> {
+        Selector::parse(selector).map_err(|e| SearchError::Parse(e.to_string()))
+    }
+
+    // creating selectors
+    let result_selector = parse_selector("div.result")?;
+    let title_selector = parse_selector("a.result__a")?;
+    let snippet_selector = parse_selector(".result__snippet")?;
+
+    let results: Vec<SearchResult> = doc
+        .select(&result_selector)
+        .filter_map(|item| {
+            // skip sponcered hypothesis
+            if item.value().classes().any(|c| c == "result--ad") {
+                return None;
+            }
+
+            let anchor = item.select(&title_selector).next()?;
+
+            let title = anchor.text().collect::<String>().trim().to_string();
+
+            let href = anchor.value().attr("href")?;
+            let url = decode_ddg_link(href)?;
+
+            // missing snippet is allowed
+            let snippet = item
+                .select(&snippet_selector)
+                .next()
+                .map(|element| element.text().collect::<String>().trim().to_string())
+                .unwrap_or_default();
+
+            Some(SearchResult {
+                title,
+                url,
+                snippet,
+            })
+        })
+        .collect();
+
+    if !results.is_empty() {
+        return Ok(results);
+    }
+
+    let no_result_selector = parse_selector(".no-results")?;
+
+    if doc.select(&no_result_selector).next().is_some() {
+        return Ok(vec![]);
+    }
+
+    Err(SearchError::Parse("Unexpected page layout".into()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SAMPLE_HTML: &str = r#"
+        <div class="result">
+            <h2>
+                <a class="result__a"
+                   href="//duckduckgo.com/l/?uddg=https%3A%2F%2Frust-lang.org%2F&rut=abc">
+                    Rust Programming Language
+                </a>
+            </h2>
+            <a class="result__snippet">A language empowering everyone.</a>
+        </div>
+        <div class="result">
+            <h2>
+                <a class="result__a"
+                   href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fdoc.rust-lang.org%2F&rut=def">
+                    Rust Documentation
+                </a>
+            </h2>
+            <a class="result__snippet">Official Rust documentation.</a>
+        </div>
+    "#;
+
+    #[test]
+    fn decodes_duckduckgo_redirect() {
+        let href = "//duckduckgo.com/l/?uddg=https%3A%2F%2Frust%2Dlang.org%2F&rut=abc";
+
+        assert_eq!(
+            decode_ddg_link(href),
+            Some("https://rust-lang.org/".to_string())
+        );
+    }
+
+    #[test]
+    fn returns_none_without_uddg() {
+        let href = "//duckduckgo.com/l/?rut=abc";
+
+        assert_eq!(decode_ddg_link(href), None);
+    }
+
+    #[test]
+    fn garbage_html_returns_parse_error() {
+        assert_eq!(
+            parse_results("<html></html>"),
+            Err(SearchError::Parse("Unexpected page layout".into()))
+        );
+    }
+
+    #[test]
+    fn recognized_empty_page_returns_empty_results() {
+        let html = r#"<div class="no-results"></div>"#;
+
+        assert_eq!(parse_results(html), Ok(vec![]));
+    }
+
+    #[test]
+    fn parses_two_results() {
+        let results = parse_results(SAMPLE_HTML).unwrap();
+
+        assert_eq!(
+            results,
+            vec![
+                SearchResult {
+                    title: "Rust Programming Language".to_string(),
+                    url: "https://rust-lang.org/".to_string(),
+                    snippet: "A language empowering everyone.".to_string(),
+                },
+                SearchResult {
+                    title: "Rust Documentation".to_string(),
+                    url: "https://doc.rust-lang.org/".to_string(),
+                    snippet: "Official Rust documentation.".to_string(),
+                },
+            ]
+        );
+    }
+
+    const REAL_PAGE: &str = include_str!("/Users/cosmicsid/Desktop/Archive/maya/tests/fixtures/ddg_no_results.html");
+
+    #[test]
+    fn parses_real_duckduckgo_page() {
+        let results = parse_results(REAL_PAGE).unwrap();
+
+        assert_eq!(results.len(), 10);
+        assert_eq!(results[0].url, "https://rust-lang.org/");
+        assert!(
+            results[0].snippet.starts_with("Rust in production"),
+            "Unexpected first snippet: {:?}",
+            results[0].snippet
+        );
+        assert!(
+            results[1].snippet.contains("island's"),
+            "HTML entity was not decoded: {:?}",
+            results[1].snippet
+        );
+    }
+}
