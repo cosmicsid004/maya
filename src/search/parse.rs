@@ -153,7 +153,7 @@ mod tests {
         );
     }
 
-    const REAL_PAGE: &str = include_str!("/Users/cosmicsid/Desktop/Archive/maya/tests/fixtures/ddg_no_results.html");
+    const REAL_PAGE: &str = include_str!("../../tests/fixtures/index.html");
 
     #[test]
     fn parses_real_duckduckgo_page() {
