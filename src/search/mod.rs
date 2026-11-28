@@ -3,10 +3,10 @@
 use std::fmt;
 use std::time::Duration;
 
+use crate::config::REQUEST_TIMEOUT;
+
 mod duckduckgo;
 mod parse;
-
-pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SearchResult {
@@ -25,6 +25,7 @@ pub enum SearchError {
 }
 
 // looks of error for the user
+// Display defines how a value should appear to a user when formatted as text.
 impl fmt::Display for SearchError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

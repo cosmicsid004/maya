@@ -15,9 +15,15 @@ pub fn decode_ddg_link(href: &str) -> Option<String> {
 
     let url = Url::parse(&href).ok()?;
 
-    url.query_pairs()
-        .find(|(key, _)| key == "uddg") // // Find the query parameter whose key is "uddg".
-        .map(|(_, value)| value.into_owned()) // // Extract its value and convert it into an owned String.
+    if let Some((_, value)) = url.query_pairs().find(|(key, _)| key == "uddg") {
+        return Some(value.into_owned());
+    }
+
+    if matches!(url.scheme(), "http"| "https") && url.host_str().is_some() {
+        return Some(url.to_string());
+    }
+
+    None
 }
 
 pub(super) fn parse_results(html: &str) -> Result<Vec<SearchResult>, SearchError> {
@@ -171,5 +177,26 @@ mod tests {
             "HTML entity was not decoded: {:?}",
             results[1].snippet
         );
+    }
+
+    #[test]
+    fn accepts_direct_http_and_https_links() {
+        assert_eq!(
+            decode_ddg_link("https://rust-lang.org/"),
+            Some("https://rust-lang.org/".to_string())
+        );
+        assert_eq!(
+            decode_ddg_link("http://example.com/page"),
+            Some("http://example.com/page".to_string())
+        );
+    }
+
+    #[test]
+    fn rejects_non_http_relative_and_junk_links() {
+        assert_eq!(decode_ddg_link("javascript:alert(1)"), None);
+        assert_eq!(decode_ddg_link("/relative/path"), None);
+        assert_eq!(decode_ddg_link("relative/path"), None);
+        assert_eq!(decode_ddg_link("not a valid url"), None);
+        assert_eq!(decode_ddg_link("//duckduckgo.com/l/?rut=abc"), None);
     }
 }

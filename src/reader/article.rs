@@ -1,0 +1,126 @@
+// reader/artical.rs
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Block {
+    Heading { level: u8, text: String },
+    Paragraph(String),
+    ListItem(String),
+    Image { alt: String, src: String },
+}
+
+impl Block {
+    pub fn text(&self) -> Option<&str> {
+        match self {
+            Block::Heading { text, .. } => Some(text),
+            Block::Paragraph(text) => Some(text),
+            Block::ListItem(text) => Some(text),
+            Block::Image { .. } => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Article {
+    pub title: String,
+    pub url: String,
+    pub blocks: Vec<Block>,
+}
+
+pub fn longest_paragraph(blocks: &[Block]) -> Option<&str> {
+    blocks
+        .iter()
+        .filter_map(|block| match block {
+            Block::Paragraph(text) => Some(text.as_str()),
+            _ => None,
+        })
+        .max_by_key(|text| text.len())
+}
+
+fn heading_or<'a>(block: &'a Block, fallback: &'a str) -> &'a str {
+    block.text().unwrap_or(fallback)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn heading_returns_text() {
+        let block = Block::Heading {
+            level: 2,
+            text: "Introduction".to_string(),
+        };
+
+        assert_eq!(block.text(), Some("Introduction"));
+    }
+
+    #[test]
+    fn paragraph_returns_text() {
+        let block = Block::Paragraph("Hello world".to_string());
+
+        assert_eq!(block.text(), Some("Hello world"));
+    }
+
+    #[test]
+    fn list_item_returns_text() {
+        let block = Block::ListItem("First item".to_string());
+
+        assert_eq!(block.text(), Some("First item"));
+    }
+
+    #[test]
+    fn image_returns_none() {
+        let block = Block::Image {
+            alt: "Rust logo".to_string(),
+            src: "https://example.com/rust.png".to_string(),
+        };
+
+        assert_eq!(block.text(), None);
+    }
+
+    #[test]
+    fn finds_longest_paragraph() {
+        let blocks = vec![
+            Block::Paragraph("Hi".into()),
+            Block::Heading {
+                level: 1,
+                text: "Heading".into(),
+            },
+            Block::Paragraph("This is longer".into()),
+        ];
+
+        assert_eq!(longest_paragraph(&blocks), Some("This is longer"));
+    }
+
+    #[test]
+    fn longest_paragraph_empty_slice() {
+        assert_eq!(longest_paragraph(&[]), None);
+    }
+
+    #[test]
+    fn no_paragraphs_returns_none() {
+        let blocks = vec![Block::ListItem("Item".into())];
+
+        assert_eq!(longest_paragraph(&blocks), None);
+    }
+
+    #[test]
+    fn heading_or_returns_block_text() {
+        let block = Block::Heading {
+            level: 1,
+            text: "Hello".into(),
+        };
+
+        assert_eq!(heading_or(&block, "Fallback"), "Hello");
+    }
+
+    #[test]
+    fn heading_or_returns_fallback_for_image() {
+        let block = Block::Image {
+            alt: "Logo".into(),
+            src: "logo.png".into(),
+        };
+
+        assert_eq!(heading_or(&block, "Fallback"), "Fallback");
+    }
+}

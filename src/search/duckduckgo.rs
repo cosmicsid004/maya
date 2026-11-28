@@ -1,6 +1,7 @@
 // search/duckduckgo.rs
 
-use crate::search::{REQUEST_TIMEOUT, SearchError, SearchProvider, SearchResult, parse};
+use crate::search::{SearchError, SearchProvider, SearchResult, parse};
+use crate::config::REQUEST_TIMEOUT;
 
 pub struct DuckDuckGoProvider {
     // an HTTP client.
@@ -16,6 +17,7 @@ impl DuckDuckGoProvider {
         Ok(Self { client })
     }
 
+    // we only get the raw HTML page using this function
     fn fetch_html(&self, query: &str) -> Result<String, SearchError> {
         let body = self
             .client
