@@ -5,6 +5,9 @@ use std::time::Duration;
 
 use crate::config::REQUEST_TIMEOUT;
 
+pub use article::{Article, ArticleUrl, Block};
+pub use extract::extract;
+
 mod article;
 mod extract;
 
@@ -18,7 +21,7 @@ pub enum ReaderError {
 }
 
 impl fmt::Display for ReaderError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidUrl(url) => write!(f, "Invalid URL: {url}"),
             Self::Network(net) => write!(f, "Network error: {net}"),

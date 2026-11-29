@@ -2,11 +2,10 @@
 
 use dom_smoothie::Readability; //extracts the main readable article from a webpage.
 use scraper::{Html, Selector};
-use url::Url;
 
 use crate::reader::{
     ReaderError,
-    article::{Article, Block, ArticalUrl},
+    article::{Article, ArticleUrl, Block},
 };
 
 pub(super) fn blocks_from_html(html: &str) -> Vec<Block> {
@@ -57,7 +56,7 @@ pub(super) fn blocks_from_html(html: &str) -> Vec<Block> {
         .collect()
 }
 
-pub fn extract(html: &str, url: &ArticalUrl) -> Result<Article, ReaderError> {
+pub fn extract(html: &str, url: &ArticleUrl) -> Result<Article, ReaderError> {
     let mut readability = Readability::new(html, Some(url.as_str()), None)
         .map_err(|e| ReaderError::Extraction(e.to_string()))?;
 
@@ -130,25 +129,27 @@ mod tests {
             ]
         );
     }
-}
 
-#[test]
-fn extracts_real_ownership_article() {
-    let html = include_str!("../../tests/fixtures/ownership.html");
+    #[test]
+    fn extracts_real_ownership_article() {
+        let html = include_str!("../../tests/fixtures/ownership.html");
 
-    let url = ArticalUrl::parse("https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html").expect("valid ownership URL");
+        let url =
+            ArticleUrl::parse("https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html")
+                .expect("valid ownership URL");
 
-    let article = extract(html, &url).expect("should extract the ownership article");
+        let article = extract(html, &url).expect("should extract the ownership article");
 
-    assert!(!article.title.trim().is_empty());
-    assert!(article.blocks.len() > 10);
+        assert!(!article.title.trim().is_empty());
+        assert!(article.blocks.len() > 10);
 
-    assert!(
-        article
-            .blocks
-            .iter()
-            .filter_map(Block::text)
-            .all(|text| !text.contains("<script")),
-        "A block contains script markup"
-    );
+        assert!(
+            article
+                .blocks
+                .iter()
+                .filter_map(Block::text)
+                .all(|text| !text.contains("<script")),
+            "A block contains script markup"
+        );
+    }
 }

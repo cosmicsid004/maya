@@ -1,7 +1,7 @@
 // search/duckduckgo.rs
 
-use crate::search::{SearchError, SearchProvider, SearchResult, parse};
 use crate::config::REQUEST_TIMEOUT;
+use crate::search::{SearchError, SearchProvider, SearchResult, parse};
 
 pub struct DuckDuckGoProvider {
     // an HTTP client.

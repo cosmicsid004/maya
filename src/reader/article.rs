@@ -1,7 +1,9 @@
-// reader/artical.rs
+// reader/Article.rs
 
-use url::Url;
+use core::fmt;
+
 use crate::reader::ReaderError;
+use url::Url;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Block {
@@ -44,9 +46,9 @@ fn heading_or<'a>(block: &'a Block, fallback: &'a str) -> &'a str {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ArticalUrl(Url);
+pub struct ArticleUrl(Url);
 
-impl ArticalUrl {
+impl ArticleUrl {
     pub fn parse(raw: &str) -> Result<Self, ReaderError> {
         let parsed = Url::parse(raw).map_err(|_| ReaderError::InvalidUrl(raw.to_string()))?;
 
@@ -62,9 +64,9 @@ impl ArticalUrl {
     }
 }
 
-impl std::fmt::Display for ArticalUrl {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.0.fmt(f)
+impl std::fmt::Display for ArticleUrl {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(&self.0, f)
     }
 }
 
