@@ -1,6 +1,6 @@
 // reader/Article.rs
 
-use core::fmt;
+use std::fmt;
 
 use crate::reader::ReaderError;
 use url::Url;

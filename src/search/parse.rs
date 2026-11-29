@@ -230,6 +230,26 @@ mod tests {
             }]
         );
     }
+    
+    #[test]
+    fn parses_direct_links_page() {
+        let html = include_str!("../../tests/fixtures/ddg_direct_links.html");
+        let results = parse_results(html).expect("expected valid search results");
+
+        assert_eq!(results.len(), 10);
+        for result in &results {
+            assert!(
+                result.url.starts_with("http://") || result.url.starts_with("https://"),
+                "expected absolute http(s) URL, got: {}",
+                result.url
+            );
+            assert!(
+                !result.url.contains("duckduckgo.com"),
+                "unexpected duckduckgo.com URL: {}",
+                result.url
+            );
+        }
+    }
 
     #[test]
     fn rejects_non_http_relative_and_junk_links() {

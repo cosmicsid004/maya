@@ -27,7 +27,7 @@ impl fmt::Display for ReaderError {
             Self::Network(net) => write!(f, "Network error: {net}"),
             Self::HttpStatus { status } => write!(f, "HTTP status: {status}"),
             Self::Timeout(time) => write!(f, "Request timeout duration {time:?}"),
-            Self::Extraction(exc) => write!(f, "Artical extraction failed: {exc}"),
+            Self::Extraction(exc) => write!(f, "Article extraction failed: {exc}"),
         }
     }
 }
