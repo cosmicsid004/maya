@@ -153,4 +153,40 @@ mod tests {
 
         assert_eq!(heading_or(&block, "Fallback"), "Fallback");
     }
+
+    #[test]
+    fn accepts_http_and_https_urls() {
+        let https_url = ArticleUrl::parse("https://example.com/a").expect("https should be valid");
+        let http_url = ArticleUrl::parse("http://example.com").expect("http should be valid");
+
+        assert_eq!(https_url.as_str(), "https://example.com/a");
+        assert_eq!(http_url.as_str(), "http://example.com/");
+    }
+
+    #[test]
+    fn rejects_disallowed_schemes_and_invalid_urls() {
+        let bad_inputs = [
+            "ftp://x",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "not a url",
+            "",
+        ];
+
+        for raw in bad_inputs {
+            let err = ArticleUrl::parse(raw).unwrap_err();
+            assert!(
+                matches!(err, ReaderError::InvalidUrl(_)),
+                "expected InvalidUrl for input {raw:?}, got {err:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn normalises_url_in_as_str_and_to_string() {
+        let url = ArticleUrl::parse("https://example.com").expect("valid https url");
+
+        assert_eq!(url.as_str(), "https://example.com/");
+        assert_eq!(url.to_string(), "https://example.com/");
+    }
 }
