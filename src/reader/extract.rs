@@ -6,7 +6,7 @@ use url::Url;
 
 use crate::reader::{
     ReaderError,
-    article::{Article, Block},
+    article::{Article, Block, ArticalUrl},
 };
 
 pub(super) fn blocks_from_html(html: &str) -> Vec<Block> {
@@ -57,14 +57,8 @@ pub(super) fn blocks_from_html(html: &str) -> Vec<Block> {
         .collect()
 }
 
-pub fn extract(html: &str, url: &str) -> Result<Article, ReaderError> {
-    let parsed_url = Url::parse(url).map_err(|_| ReaderError::InvalidUrl(url.to_string()))?;
-
-    if !matches!(parsed_url.scheme(), "http" | "https") {
-        return Err(ReaderError::InvalidUrl(url.to_string()));
-    }
-
-    let mut readability = Readability::new(html, Some(url), None)
+pub fn extract(html: &str, url: &ArticalUrl) -> Result<Article, ReaderError> {
+    let mut readability = Readability::new(html, Some(url.as_str()), None)
         .map_err(|e| ReaderError::Extraction(e.to_string()))?;
 
     let readable = readability
@@ -75,7 +69,7 @@ pub fn extract(html: &str, url: &str) -> Result<Article, ReaderError> {
 
     Ok(Article {
         title: readable.title,
-        url: parsed_url.to_string(),
+        url: url.to_string(),
         blocks,
     })
 }
@@ -142,11 +136,9 @@ mod tests {
 fn extracts_real_ownership_article() {
     let html = include_str!("../../tests/fixtures/ownership.html");
 
-    let article = extract(
-        html,
-        "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
-    )
-    .expect("should extract the ownership article");
+    let url = ArticalUrl::parse("https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html").expect("valid ownership URL");
+
+    let article = extract(html, &url).expect("should extract the ownership article");
 
     assert!(!article.title.trim().is_empty());
     assert!(article.blocks.len() > 10);

@@ -1,5 +1,8 @@
 // reader/artical.rs
 
+use url::Url;
+use crate::reader::ReaderError;
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Block {
     Heading { level: u8, text: String },
@@ -38,6 +41,31 @@ pub fn longest_paragraph(blocks: &[Block]) -> Option<&str> {
 
 fn heading_or<'a>(block: &'a Block, fallback: &'a str) -> &'a str {
     block.text().unwrap_or(fallback)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArticalUrl(Url);
+
+impl ArticalUrl {
+    pub fn parse(raw: &str) -> Result<Self, ReaderError> {
+        let parsed = Url::parse(raw).map_err(|_| ReaderError::InvalidUrl(raw.to_string()))?;
+
+        if !matches!(parsed.scheme(), "http" | "https") {
+            return Err(ReaderError::InvalidUrl(raw.to_string()));
+        }
+
+        Ok(Self(parsed))
+    }
+
+    pub fn as_str(&self) -> &str {
+        self.0.as_str()
+    }
+}
+
+impl std::fmt::Display for ArticalUrl {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
 }
 
 #[cfg(test)]
