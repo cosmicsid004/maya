@@ -19,8 +19,12 @@ pub fn decode_ddg_link(href: &str) -> Option<String> {
         return Some(value.into_owned());
     }
 
-    if matches!(url.scheme(), "http"| "https") && url.host_str().is_some() {
-        return Some(url.to_string());
+    if matches!(url.scheme(), "http"| "https") {
+        let host = url.host_str()?;
+        let is_ddg = host == "duckduckgo.com" || host.ends_with(".duckduckgo.com");
+        if !is_ddg {
+            return Some(url.to_string());
+        }
     }
 
     None
