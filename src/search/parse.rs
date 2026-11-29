@@ -196,6 +196,42 @@ mod tests {
     }
 
     #[test]
+    fn decode_ddg_link_host_boundaries() {
+        assert_eq!(
+            decode_ddg_link("https://notduckduckgo.com/"),
+            Some("https://notduckduckgo.com/".to_string())
+        );
+        assert_eq!(decode_ddg_link("https://duckduckgo.com/y.js?ad=1"), None);
+        assert_eq!(decode_ddg_link("https://sub.duckduckgo.com/x"), None);
+    }
+
+    #[test]
+    fn excludes_ad_results_documents_assumption() {
+        // Documents an assumption: DuckDuckGo ads are marked with class `result--ad`.
+        let html = r#"
+            <div class="result result--ad">
+                <a class="result__a" href="https://ad.example.com">Sponsored Ad</a>
+                <a class="result__snippet">Ad snippet</a>
+            </div>
+            <div class="result">
+                <a class="result__a" href="https://example.org">Organic Result</a>
+                <a class="result__snippet">Organic snippet</a>
+            </div>
+        "#;
+
+        let results = parse_results(html).unwrap();
+
+        assert_eq!(
+            results,
+            vec![SearchResult {
+                title: "Organic Result".to_string(),
+                url: "https://example.org/".to_string(),
+                snippet: "Organic snippet".to_string(),
+            }]
+        );
+    }
+
+    #[test]
     fn rejects_non_http_relative_and_junk_links() {
         assert_eq!(decode_ddg_link("javascript:alert(1)"), None);
         assert_eq!(decode_ddg_link("/relative/path"), None);
