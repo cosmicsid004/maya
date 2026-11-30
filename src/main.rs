@@ -8,6 +8,9 @@ mod config;
 mod reader;
 mod search;
 
+use ratatui::crossterm::event::{self, Event, KeyCode};
+use ratatui::widgets::Paragraph;
+
 // enter number to pick which result you want
 fn parse_choice(input: &str, max: usize) -> Option<usize> {
     let n: usize = input.trim().parse().ok()?;
@@ -54,54 +57,68 @@ fn show_article(article: &reader::Article) {
     }
 }
 
-fn main() {
-    let provider = match DuckDuckGoProvider::new() {
-        Ok(p) => p,
-        Err(e) => {
-            eprintln!("Could not start Maya: {e}");
-            return;
-        }
-    };
+fn main() -> std::io::Result<()> {
+    // let provider = match DuckDuckGoProvider::new() {
+    //     Ok(p) => p,
+    //     Err(e) => {
+    //         eprintln!("Could not start Maya: {e}");
+    //         return;
+    //     }
+    // };
 
-    println!("Maya: a web beyond illusions. Type a search, or 'q' to quit.");
+    // println!("Maya: a web beyond illusions. Type a search, or 'q' to quit.");
 
+    // loop {
+    //     let Some(query) = prompt("\nsearch> ") else { break };
+    //     if query == "q" {
+    //         break;
+    //     }
+
+    //     let results = match provider.search(&query) {
+    //         Ok(r) if r.is_empty() => {
+    //             println!("No results");
+    //             continue;
+    //         }
+    //         Ok(r) => r,
+    //         Err(e) => {
+    //             println!("{e}");
+    //             continue;
+    //         }
+    //     };
+
+    //     for (i, r) in results.iter().enumerate() {
+    //         println!("{:>2}. {}\n {}\n {}\n", i + 1, r.title, r.url, r.snippet);
+    //     }
+
+    //     let Some(input) = prompt("Open # (enter to go back)> ") else { break };
+    //     if input.is_empty() {
+    //         continue;
+    //     }
+
+    //     let Some(index) = parse_choice(&input, results.len()) else {
+    //         println!("Pick a number from 1 to {}.", results.len());
+    //         continue;
+    //     };
+
+    //     match reader::fetch(&results[index].url) {
+    //         Ok(article) => show_article(&article),
+    //         Err(e) => println!("Could not open page: {e}"),
+    //     }
+    // }
+
+    let mut terminal = ratatui::init();
     loop {
-        let Some(query) = prompt("\nsearch> ") else { break };
-        if query == "q" {
-            break;
-        }
-
-        let results = match provider.search(&query) {
-            Ok(r) if r.is_empty() => {
-                println!("No results");
-                continue;
+        terminal.draw(|frame| {
+            frame.render_widget(Paragraph::new("Maya. Press q to quit."), frame.area());
+        })?;
+        if let Event::Key(key) = event::read()? {
+            if key.code == KeyCode::Char('q') {
+                break;
             }
-            Ok(r) => r,
-            Err(e) => {
-                println!("{e}");
-                continue;
-            }
-        };
-
-        for (i, r) in results.iter().enumerate() {
-            println!("{:>2}. {}\n {}\n {}\n", i + 1, r.title, r.url, r.snippet);
-        }
-
-        let Some(input) = prompt("Open # (enter to go back)> ") else { break };
-        if input.is_empty() {
-            continue;
-        }
-
-        let Some(index) = parse_choice(&input, results.len()) else {
-            println!("Pick a number from 1 to {}.", results.len());
-            continue;
-        };
-
-        match reader::fetch(&results[index].url) {
-            Ok(article) => show_article(&article),
-            Err(e) => println!("Could not open page: {e}"),
         }
     }
+    ratatui::restore();
+    Ok(())
 }
 
 #[cfg(test)]
