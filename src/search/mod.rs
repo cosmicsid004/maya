@@ -8,6 +8,8 @@ use crate::config::REQUEST_TIMEOUT;
 mod duckduckgo;
 mod parse;
 
+pub use duckduckgo::DuckDuckGoProvider;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct SearchResult {
     pub title: String,

@@ -12,7 +12,7 @@ impl DuckDuckGoProvider {
     pub fn new() -> Result<Self, SearchError> {
         let client = reqwest::blocking::Client::builder() // start building https client
             .timeout(REQUEST_TIMEOUT)
-            .user_agent("maya/1.0")
+            .user_agent(crate::config::USER_AGENT)
             .build()?; // creates the client
         Ok(Self { client })
     }

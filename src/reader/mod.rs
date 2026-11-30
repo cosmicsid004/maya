@@ -11,6 +11,8 @@ pub use extract::extract;
 mod article;
 mod extract;
 
+use crate::config::USER_AGENT;
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum ReaderError {
     InvalidUrl(String),
@@ -46,4 +48,21 @@ impl From<reqwest::Error> for ReaderError {
             Self::Network(value.to_string())
         }
     }
+}
+
+pub fn fetch(raw_url: &str) -> Result<Article, ReaderError> {
+    let url = ArticleUrl::parse(raw_url)?;
+
+    let client = reqwest::blocking::Client::builder()
+        .timeout(REQUEST_TIMEOUT)
+        .user_agent(USER_AGENT)
+        .build()?;
+
+    let html = client
+        .get(url.as_str())
+        .send()?
+        .error_for_status()?
+        .text()?;
+
+    extract(&html, &url)    
 }
