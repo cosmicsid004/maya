@@ -7,6 +7,7 @@ use crate::search::{DuckDuckGoProvider, SearchProvider};
 mod config;
 mod reader;
 mod search;
+mod tui;
 
 use ratatui::crossterm::event::{self, Event, KeyCode};
 use ratatui::widgets::Paragraph;
@@ -106,19 +107,7 @@ fn main() -> std::io::Result<()> {
     //     }
     // }
 
-    let mut terminal = ratatui::init();
-    loop {
-        terminal.draw(|frame| {
-            frame.render_widget(Paragraph::new("Maya. Press q to quit."), frame.area());
-        })?;
-        if let Event::Key(key) = event::read()? {
-            if key.code == KeyCode::Char('q') {
-                break;
-            }
-        }
-    }
-    ratatui::restore();
-    Ok(())
+    tui::run()
 }
 
 #[cfg(test)]
